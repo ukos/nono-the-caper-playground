@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>THE CAPER — prototype v0.33</title>
+<title>THE CAPER — prototype v0.34</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -83,7 +83,8 @@
     <div class="card" style="text-align:center">
       <div class="big">世界が壊れる前に盗め！</div>
       <button class="primary" onclick="renderSelect();go('scr-select')">▶ 作戦を選ぶ</button>
-      <div class="ver">prototype v0.33 / 本番仕様： Bは作戦専用マップのみ・作戦はクリアで順次解放</div>
+      <button id="sfx-btn" onclick="toggleSfx()">🔊 効果音 ON</button>
+      <div class="ver">prototype v0.34 / 効果音（NONO GAMES標準 nono-sfx）を導入</div>
     </div>
   </section>
 
@@ -784,8 +785,8 @@ function renderD(){const sel=D_ITEMS_GET().filter(i=>dSel.has(i.id));const wsum=
  $('d-items').innerHTML=`<div class="card"><b>${D_SETS[S.mis].caseName}（必須）</b> 重さ2 ／ 価値0<div class="mut">標的の文書を入れるケース。最初からバッグに入っている。</div></div>`+D_ITEMS_GET().map(i=>`<div class="card" style="${dSel.has(i.id)?'border-color:var(--brass)':''}"><b>${i.name}</b> 重さ${i.w} ／ 価値${i.v}<div class="mut">${i.fx}</div><button onclick="toggleD('${i.id}')">${dSel.has(i.id)?'出す':'入れる'}</button></div>`).join('');
  $('d-info').innerHTML=`合計の重さ： <b class="${wsum>10?'red':'gold'}">${wsum}</b> ／ 10　価値合計： <b class="gold">${vsum}</b>${wsum>10?' <span class="red">容量オーバー。何か出してください。</span>':''}`;
  $('d-confirm').disabled=wsum>10;}
-function toggleD(id){dSel.has(id)?dSel.delete(id):dSel.add(id);renderD();}
-function confirmD(){S.pack=[...dSel];S.dValue=D_ITEMS_GET().filter(i=>dSel.has(i.id)).reduce((a,i)=>a+i.v,0);
+function toggleD(id){sfx('drop');dSel.has(id)?dSel.delete(id):dSel.add(id);renderD();}
+function confirmD(){sfx('confirm');S.pack=[...dSel];S.dValue=D_ITEMS_GET().filter(i=>dSel.has(i.id)).reduce((a,i)=>a+i.v,0);
  S.tools={smoke:false,glass:false,battery:false,disguise:false,jammer:false};
  D_ITEMS_GET().filter(i=>dSel.has(i.id)&&i.tool).forEach(i=>S.tools[i.tool]=true);
  S.dClear=true;syncRecon();go('scr-recon');}
@@ -847,7 +848,7 @@ function renderRoom(msg){const t=$('track');const w=RW();let h='<div class="floo
  $('ex-howto').innerHTML=HOWTO[S.room]+(S.escape&&S.room===2?((S.mis===2||S.mis===8||S.mis===9||S.mis===10)?' 脱出路は解錠済み。左端まで戻るだけだ。':S.mis===6?' 脱出には19手の制限がある。':' 脱出時は巡回の位相が往路と逆になる。'):'');
  $('ex-panel').innerHTML='';}
 function pushHist(){S.hist.push(JSON.stringify({px:S.px,gs:S.guardStep,steps:S.steps,alert:S.alert,gears:S.gears,eN:S.eNode,eF:S.eFlip,eK:S.eKey,dials:S.dials}));if(S.hist.length>60)S.hist.shift();}
-function undo(){const s=S.hist.pop();if(!s){$('ex-msg').innerHTML='これ以上戻れない。';return;}
+function undo(){const s=S.hist.pop();if(s)sfx('back');if(!s){$('ex-msg').innerHTML='これ以上戻れない。';return;}
  const o=JSON.parse(s);S.px=o.px;S.guardStep=o.gs;S.steps=o.steps;S.alert=o.alert;S.gears=o.gears;if(o.eN!==undefined){S.eNode=o.eN;S.eFlip=o.eF;S.eKey=o.eK;S.dials=o.dials;}renderRoom('1手戻した。（警戒度は巻き戻らない仕様の試作版：今回は警戒度も戻している）');}
 function move(d){if(S.room===0)return;
  if(S.room===2&&E_MIS[S.mis]&&!S.escape){const NB=(S.mis===5||S.mis===10)?eNeighborsL:eNeighbors;const ns=NB(S.eNode).sort((a,b)=>E_POS[a]-E_POS[b]);const t=d<0?ns[0]:ns[ns.length-1];if(t&&t!==S.eNode)((S.mis===5||S.mis===10)?eTapL:eTap)(t);return;}
@@ -943,7 +944,7 @@ function openKeyPuzzle(){S.keyOrder=[];
  </div>
  <div id="key-seq" class="cond">選択： なし</div>
  <button class="primary" onclick="checkKeys()">確定する</button> <button onclick="$('ex-panel').innerHTML=''">閉じる</button></div>`;}
-function pushKey(k){if(S.keyOrder.includes(k)||S.keyOrder.length>=5)return;S.keyOrder.push(k);
+function pushKey(k){if(S.keyOrder.includes(k)||S.keyOrder.length>=5)return;sfx('key');S.keyOrder.push(k);
  $('key-seq').textContent='選択： '+S.keyOrder.map(x=>({B:'青',G:'緑',R:'赤'})[x]||x).join(' → ');}
 function checkKeys(){if(S.keyOrder.length<3){$('key-seq').innerHTML='<span class="red">3本すべて選んでください。</span>';return;}
  const p={};S.keyOrder.forEach((k,i)=>p[k]=i);
@@ -996,7 +997,7 @@ function renderSwitch(){const names={A:'赤外線センサー',B:'スポット�
  ${cs.map(c=>`<div class="cond ${c[1]?'ok':'ng'}">${c[1]?'✔':'✘'} ${c[0]}</div>`).join('')}
  <div style="text-align:center">${['A','B','C','D'].map(k=>`<button onclick="toggleSw('${k}')">${k} ${names[k]}： <b>${S.sw[k]?'ON':'OFF'}</b></button>`).join('')}</div>
  <button class="primary" onclick="checkSwitch()">確定する</button> <button onclick="$('ex-panel').innerHTML=''">閉じる</button></div>`;}
-function toggleSw(k){S.sw[k]=!S.sw[k];renderSwitch();}
+function toggleSw(k){sfx('sw');S.sw[k]=!S.sw[k];renderSwitch();}
 function checkSwitch(){const cs=swConds();
  if(cs.every(c=>c[1])){S.doorOpen=true;$('ex-panel').innerHTML='';renderRoom('<b class="teal">✔ 全条件を満たした。展示室の扉が開いた。右端へ進め。</b>');}
  else if(S.tools.smoke&&!S.smokeUsed){S.smokeUsed=true;$('ex-panel').innerHTML='';renderRoom('<span class="red">条件を満たしていない。</span> スモークボールが警報をごまかした（警戒度は上がらない）。');}
@@ -1018,7 +1019,7 @@ function renderFace(){const cs=faceConds();
  ${cs.map(c=>`<div class="cond ${c[1]?'ok':'ng'}">${c[1]?'✔':'✘'} ${c[0]}</div>`).join('')}
  ${Object.keys(FACE_OPTS).map(k=>`<div style="margin:4px 0">${FACE_LABEL[k]}： <button onclick="faceCycle('${k}',-1)">◀</button> <b>${FACE_OPTS[k][S.face[k]]}</b> <button onclick="faceCycle('${k}',1)">▶</button></div>`).join('')}
  <button class="primary" onclick="checkFace()">認証する</button> <button onclick="$('ex-panel').innerHTML=''">閉じる</button></div>`;}
-function faceCycle(k,d){const n=FACE_OPTS[k].length;S.face[k]=(S.face[k]+d+n)%n;renderFace();}
+function faceCycle(k,d){sfx('tick');const n=FACE_OPTS[k].length;S.face[k]=(S.face[k]+d+n)%n;renderFace();}
 function checkFace(){const cs=faceConds();
  if(cs.every(c=>c[1])){S.doorOpen=true;$('ex-panel').innerHTML='';renderRoom('<b class="teal">✔ 顔認証を通過した。レーザー通路への扉が開いた。右端へ進め。</b>');}
  else if(S.tools.smoke&&!S.smokeUsed){S.smokeUsed=true;$('ex-panel').innerHTML='';renderRoom('<span class="red">認証が合わない。</span> 煙幕弾の煙でカメラをごまかした（警戒度は上がらない）。');}
@@ -1052,7 +1053,7 @@ function renderCode(){const cs=codeConds();
  ${cs.map(c=>`<div class="cond ${c[1]?'ok':'ng'}">${c[1]?'✔':'✘'} ${c[0]}</div>`).join('')}
  <div style="text-align:center">${S.code.map((v,i)=>`<span style="display:inline-block;margin:0 4px"><button onclick="codeDigit(${i},1)">▲</button><div style="font-size:24px;font-weight:700">${v}</div><button onclick="codeDigit(${i},-1)">▼</button></span>`).join('')}</div>
  <button class="primary" onclick="checkCode()">確定する</button> <button onclick="$('ex-panel').innerHTML=''">閉じる</button></div>`;}
-function codeDigit(i,d){S.code[i]=(S.code[i]+d+4)%4;renderCode();}
+function codeDigit(i,d){sfx('tick');S.code[i]=(S.code[i]+d+4)%4;renderCode();}
 function checkCode(){const cs=codeConds();
  if(cs.every(c=>c[1])){S.doorOpen=true;$('ex-panel').innerHTML='';renderRoom('<b class="teal">'+CODECFG[S.mis].ok+'</b>');}
  else if(S.tools.smoke&&!S.smokeUsed){S.smokeUsed=true;$('ex-panel').innerHTML='';renderRoom('<span class="red">コードが違う。</span> '+CODECFG[S.mis].ng);}
@@ -1089,7 +1090,7 @@ function renderPower(){const names={A:'主電源',B:'姿勢制御',C:'冷却',D:
  ${cs.map(c=>`<div class="cond ${c[1]?'ok':'ng'}">${c[1]?'✔':'✘'} ${c[0]}</div>`).join('')}
  <div style="text-align:center">${['A','B','C','D','E'].map(k=>`<button onclick="togglePw('${k}')">${k} ${names[k]}： <b>${S.pw[k]?'ON':'OFF'}</b></button>`).join('')}</div>
  <button class="primary" onclick="checkPower()">確定する</button> <button onclick="$('ex-panel').innerHTML=''">閉じる</button></div>`;}
-function togglePw(k){S.pw[k]=!S.pw[k];renderPower();}
+function togglePw(k){sfx('sw');S.pw[k]=!S.pw[k];renderPower();}
 function checkPower(){const cs=pwConds();
  if(cs.every(c=>c[1])){S.doorOpen=true;$('ex-panel').innerHTML='';renderRoom('<b class="teal">✔ 全条件を満たした。観測室への扉が開いた。右端へ進め。</b>');}
  else if(S.tools.smoke&&!S.smokeUsed){S.smokeUsed=true;$('ex-panel').innerHTML='';renderRoom('<span class="red">条件を満たしていない。</span> 煙幕弾の煙で警報をごまかした（警戒度は上がらない）。');}
@@ -1172,6 +1173,142 @@ document.addEventListener('keydown',e=>{
  if(!$('scr-exec').classList.contains('on'))return;
  if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);
  else if(e.key==='e'||e.key==='E')interact();else if(e.key==='u'||e.key==='U')undo();});
+/* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
+   - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
+     ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
+   - 合成音: 動物の声など素材にないものは Web Audio で作る（SFX_SYNTH）。
+   - 音はゲームの AudioContext（AC）と主音量（master）に流す。BGM の ON/OFF がそのまま効く。
+   使い方: sfxInit(AC, master, "assets/sfx/") を音の解錠後に1回、あとは sfx("名前", {vol, rate, pan})。 */
+const SFX = { ac:null, out:null, base:"", buf:{}, loading:{}, last:{} };
+const SFX_FILES = {};   // the game fills this: name -> [file, ...]
+const SFX_SYNTH = {};   // name -> function(ac, out, t, opt)
+function sfxInit(ac, master, base){
+  if(SFX.ac || !ac) return;
+  SFX.ac = ac; SFX.base = base || "assets/sfx/";
+  SFX.out = ac.createGain(); SFX.out.gain.value = 0.8; SFX.out.connect(master || ac.destination);
+  for(const k in SFX_FILES) for(const f of SFX_FILES[k]) sfxLoad(f);
+}
+function sfxLoad(f){
+  if(SFX.buf[f] || SFX.loading[f] || !SFX.ac) return;
+  SFX.loading[f] = true;
+  fetch(SFX.base + f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>SFX.ac.decodeAudioData(a, ok, ng)))
+    .then(b=>{ SFX.buf[f]=b; }).catch(()=>{}).finally(()=>{ SFX.loading[f]=false; });
+}
+function sfx(name, opt){
+  const ac=SFX.ac; if(!ac || ac.state!=="running") return;
+  const o=opt||{}, t=ac.currentTime;
+  // the same sound at most every 40 ms (footsteps and hits pile up otherwise)
+  if(SFX.last[name] && t-SFX.last[name] < (o.gap||0.04)) return; SFX.last[name]=t;
+  let node = SFX.out;
+  if(o.pan && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,o.pan)); p.connect(node); node=p; }
+  if(SFX_SYNTH[name]){ SFX_SYNTH[name](ac, node, t, o); return; }
+  const list=SFX_FILES[name]; if(!list) return;
+  const f=list[(Math.random()*list.length)|0], b=SFX.buf[f]; if(!b){ sfxLoad(f); return; }
+  const s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=b; s.playbackRate.value=(o.rate||1)*(1+(Math.random()-0.5)*(o.vary===undefined?0.08:o.vary));
+  g.gain.value=o.vol===undefined?1:o.vol; s.connect(g); g.connect(node); s.start(t);
+}
+/* ---- synth helpers ---- */
+function sfxNoise(ac, sec){
+  const n=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return b;
+}
+function sfxEnv(g, t, a, peak, hold, rel){
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a);
+  g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);
+}
+// a voiced animal cry: a buzzy tone through two formant filters, pitch following a contour [[time, Hz], ...]
+function sfxVoice(ac, out, t, contour, o){
+  const osc=ac.createOscillator(), vib=ac.createOscillator(), vg=ac.createGain(), f1=ac.createBiquadFilter(), f2=ac.createBiquadFilter(), g=ac.createGain(), mix=ac.createGain();
+  osc.type="sawtooth"; f1.type="bandpass"; f1.frequency.value=o.f1||700; f1.Q.value=4; f2.type="bandpass"; f2.frequency.value=o.f2||1500; f2.Q.value=6;
+  vib.frequency.value=o.vibHz||5; vg.gain.value=o.vib||6; vib.connect(vg); vg.connect(osc.frequency);
+  osc.frequency.setValueAtTime(contour[0][1], t);
+  for(const [dt,hz] of contour.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t+dt);
+  const end=contour[contour.length-1][0];
+  osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(out);
+  sfxEnv(g, t, o.att||0.05, o.vol||0.35, Math.max(0,end-(o.att||0.05)-(o.rel||0.3)), o.rel||0.3);
+  if(o.breath){ const n=ac.createBufferSource(), nf=ac.createBiquadFilter(), ng=ac.createGain(); n.buffer=sfxNoise(ac,end+0.1);
+    nf.type="bandpass"; nf.frequency.value=o.f1||700; nf.Q.value=1.5; n.connect(nf); nf.connect(ng); ng.connect(out); sfxEnv(ng,t,0.02,o.breath,Math.max(0,end-0.2),0.15); n.start(t); n.stop(t+end+0.1); }
+  osc.start(t); vib.start(t); osc.stop(t+end+0.05); vib.stop(t+end+0.05);
+}
+function sfxPuff(ac, out, t, sec, hz, q, vol){
+  const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,sec);
+  f.type="bandpass"; f.frequency.value=hz; f.Q.value=q; n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.01,vol,sec*0.3,sec*0.6); n.start(t); n.stop(t+sec);
+}
+/* ---- standard synth voices ---- */
+SFX_SYNTH.howl   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,380],[0.35,640],[1.3,600],[1.9,430]],{f1:800,f2:1600,vib:9,vibHz:5.5,att:0.25,rel:0.6,vol:0.3*(o.vol||1),breath:0.04});
+SFX_SYNTH.bark   = (ac,out,t,o)=>{ for(let k=0;k<(o.times||2);k++) sfxVoice(ac,out,t+k*0.22,[[0,330],[0.05,420],[0.14,260]],{f1:650,f2:1400,vib:0,att:0.01,rel:0.08,vol:0.45*(o.vol||1),breath:0.12}); };
+SFX_SYNTH.growl  = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,90],[0.4,110],[0.9,85]],{f1:350,f2:900,vib:20,vibHz:28,att:0.08,rel:0.25,vol:0.4*(o.vol||1),breath:0.1});
+SFX_SYNTH.roar   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,140],[0.25,220],[0.9,170],[1.3,110]],{f1:500,f2:1100,vib:25,vibHz:22,att:0.06,rel:0.4,vol:0.45*(o.vol||1),breath:0.2});
+SFX_SYNTH.yelp   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,700],[0.08,1000],[0.25,600]],{f1:900,f2:2000,vib:0,att:0.01,rel:0.12,vol:0.3*(o.vol||1)});
+SFX_SYNTH.sniff  = (ac,out,t,o)=>{ for(let k=0;k<3;k++) sfxPuff(ac,out,t+k*0.13,0.09,2600,2,0.25*(o.vol||1)); };
+SFX_SYNTH.breath = (ac,out,t,o)=>sfxPuff(ac,out,t,0.5,900,0.8,0.12*(o.vol||1));
+SFX_SYNTH.whoosh = (ac,out,t,o)=>{ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,0.3);
+  f.type="bandpass"; f.Q.value=3; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(3000,t+0.22);
+  n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.04,0.3*(o.vol||1),0.06,0.18); n.start(t); n.stop(t+0.3); };
+SFX_SYNTH.shimmer= (ac,out,t,o)=>{ [0,0.07,0.14,0.21].forEach((d,i)=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type="triangle";
+  s.frequency.value=[660,880,990,1320][i]*(o.low?0.5:1); s.connect(g); g.connect(out); sfxEnv(g,t+d,0.01,0.08*(o.vol||1),0.05,0.5); s.start(t+d); s.stop(t+d+0.7); }); };
+
+/* ---- THE CAPER: SFX wiring (v0.34) ---- */
+Object.assign(SFX_FILES,{
+ ui:['click_001.mp3'], back:['back_001.mp3'], confirm:['confirmation_003.mp3'], clear:['confirmation_001.mp3'],
+ error:['error_002.mp3'], door:['doorOpen_1.mp3','doorOpen_2.mp3'], latch:['metalLatch.mp3'], key:['metalClick.mp3'],
+ lever:['creak1.mp3','creak2.mp3'], sw:['switch_001.mp3'], tick:['tick_001.mp3','tick_002.mp3'],
+ drop:['drop_001.mp3'], loot:['handleCoins.mp3','handleCoins2.mp3'],
+ vault:['impactMetal_heavy_001.mp3'], bump:['impactSoft_medium_000.mp3'], step:[]});
+const STEP_SETS={3:'carpet',4:'snow',7:'grass',9:'wood',11:'wood'};
+let curStepSet='';
+function stepSet(){const n=STEP_SETS[S.mis]||'concrete';if(curStepSet!==n){curStepSet=n;SFX_FILES.step=[0,1,2].map(i=>'footstep_'+n+'_00'+i+'.mp3');if(SFX.ac)SFX_FILES.step.forEach(f=>sfxLoad(f));}}
+let AC=null, masterGain=null, sfxOn=true;
+try{sfxOn=localStorage.getItem('caper_sfx')!=='0';}catch(e){}
+function sfxUnlock(){if(AC){if(AC.state==='suspended')AC.resume();return;}
+ try{AC=new (window.AudioContext||window.webkitAudioContext)();masterGain=AC.createGain();masterGain.gain.value=sfxOn?1:0;masterGain.connect(AC.destination);stepSet();sfxInit(AC,masterGain,'assets/sfx/');}catch(e){}}
+document.addEventListener('click',sfxUnlock);document.addEventListener('touchend',sfxUnlock);
+function renderSfxBtn(){const b=$('sfx-btn');if(b)b.textContent=sfxOn?'🔊 効果音 ON':'🔇 効果音 OFF';}
+function toggleSfx(){sfxOn=!sfxOn;try{localStorage.setItem('caper_sfx',sfxOn?'1':'0');}catch(e){}
+ if(masterGain)masterGain.gain.value=sfxOn?1:0;renderSfxBtn();if(sfxOn){sfxUnlock();sfx('ui');}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='sfx-btn')return;
+ if(b.closest('#scr-exec')||b.closest('#scr-d'))return;sfx(/戻/.test(b.textContent)?'back':'ui',{vol:0.6});});
+function wrapChecks(fn){return function(){const a0=S.alert,d0=S.doorOpen;const r=fn.apply(null,arguments);
+ if(!d0&&S.doorOpen){sfx('latch');sfx('confirm');}else if(S.alert>a0)sfx('error');return r;};}
+checkKeys=wrapChecks(checkKeys);checkKeys4=wrapChecks(checkKeys4);checkKeys5=wrapChecks(checkKeys5);
+checkSwitch=wrapChecks(checkSwitch);checkReactor=wrapChecks(checkReactor);checkFace=wrapChecks(checkFace);
+checkCode=wrapChecks(checkCode);checkPower=wrapChecks(checkPower);
+const _move=move;
+move=function(d){const px0=S.px,en0=S.eNode,a0=S.alert,fp0=S.freepassUsed,rm0=S.room;const r=_move(d);
+ if(S.room===rm0&&(S.px!==px0||S.eNode!==en0)){stepSet();sfx('step',{vol:0.55});}
+ if(!fp0&&S.freepassUsed)sfx('whoosh',{vol:0.8});else if(S.alert>a0){sfx('bump');sfx('error',{vol:0.9});}
+ return r;};
+const _fail=fail;
+fail=function(){sfx('bump');sfx('error');return _fail();};
+const _enterRoom=enterRoom;
+enterRoom=function(n,msg){const r0=S.room;const r=_enterRoom(n,msg);if(n!==r0)sfx('door',{vol:0.8});return r;};
+function wrapETap(fn){return function(n){const k0=S.eKey,en0=S.eNode;const r=fn(n);
+ if(!k0&&S.eKey)sfx('key');else if(S.eNode!==en0){stepSet();sfx('step',{vol:0.55});}
+ else if(n!==en0)sfx('error',{vol:0.45});return r;};}
+eTap=wrapETap(eTap);eTapL=wrapETap(eTapL);
+const _interact=interact;
+interact=function(){const f0=S.eFlip;const r=_interact();
+ if(S.room===2&&E_MIS[S.mis]&&!S.escape&&S.eFlip!==f0)sfx('whoosh');return r;};
+const _lever=lever;
+lever=function(L){const v0=S.vaultOpen,l0=S.loot;sfx('lever');const r=_lever(L);
+ if(!v0&&S.vaultOpen){sfx('vault');sfx('door');}else if(!l0&&S.loot)sfx('loot');return r;};
+const _dial=dial;
+dial=function(L){const v0=S.vaultOpen,t0=S.tiara;sfx('lever',{rate:1.25});const r=_dial(L);
+ if(!v0&&S.vaultOpen){sfx('vault');sfx('door');}else if(!t0&&S.tiara)sfx('loot');return r;};
+const _askA=askA;
+askA=function(id){const c0=S.aClear,rc0=S.reconCost;const r=_askA(id);
+ if(!c0&&S.aClear)sfx('clear');else if(S.reconCost>rc0)sfx('error');else sfx('tick');return r;};
+const _tapNode=tapNode;
+tapNode=function(k){const p0=bPath.length,ph0=bPhase,c0=S.bClear;const r=_tapNode(k);
+ if(!c0&&S.bClear)sfx('clear');else if(bPhase!==ph0)sfx('confirm');
+ else if(bPath.length>p0)sfx('tick',{vol:0.7});
+ else{const info=$('b-info');if(info&&info.querySelector('.red'))sfx('error',{vol:0.5});}return r;};
+const _missionClear=missionClear;
+missionClear=function(){sfx('clear');if(S.loot||S.tiara||S.dValue>=12)setTimeout(()=>sfx('loot'),350);
+ return _missionClear();};
+renderSfxBtn();
+
 // ---------- production spec: progress save + sequential unlock ----------
 const MIS2MAP={1:0,2:1,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,11:11};
 let cleared=new Set();try{cleared=new Set(JSON.parse(localStorage.getItem('caper_cleared')||'[]'));}catch(e){}
